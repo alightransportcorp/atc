@@ -173,6 +173,7 @@
   .chk .stp { flex:1; display:flex; flex-direction:column; gap:2px; min-width:0; }
   .chk .stp > button.mk { width:100%; }
   .chk button.undo { background:none; color:var(--muted); font-size:13px; font-weight:700; padding:6px 4px; text-decoration:underline; text-underline-offset:3px; }
+  .wait { display:inline-block; margin-top:5px; padding:3px 10px; border-radius:999px; background:var(--warnbg); color:var(--warn); font-size:12.5px; font-weight:800; white-space:nowrap; }
   .note { margin:0 14px 14px; background:var(--warnbg); color:var(--warn); border-radius:12px; padding:10px 12px; font-weight:700; font-size:14px; }
   .empty { background:var(--card); border-radius:18px; padding:26px 16px; text-align:center; color:var(--muted); box-shadow:0 2px 12px rgba(79,107,44,.06); }
   .empty .big { font-size:34px; }
@@ -243,7 +244,7 @@
           install:'⬇ Install app', todayTag:'TODAY', noKey:'Open your personal link once to activate the app. Ask Alec for it.',
           offline:'Couldn\'t load your trips. Check your connection and tap ↻.',
           pickedBtn:'Picked up', droppedBtn:'Dropped off', confPU:'Confirm you picked up {n}?', confDO:'Confirm you dropped off {n}?', yes:'Yes', cancel:'Cancel', okBtn:'OK', puFirst:'Tap "Picked up" first, then "Dropped off".',
-          undo:'Undo', completed:'Completed', confUndo:'Undo "{s}" for {n}? Tap it again once it actually happens.',
+          undo:'Undo', completed:'Completed', wait:'Wait time', waitN:'Wait time · {n} hrs', confUndo:'Undo "{s}" for {n}? Tap it again once it actually happens.',
           sendFail:'Couldn\'t send. Check your connection and try again.', waitSig:'Waiting for signal — it will send on its own', qbar:'⏳ {n} check-in(s) saved on this phone. They will send on their own when there is signal.', saveFail:'That check-in couldn\'t be saved. Please try it again.',
           days:['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'] },
     es: { tabToday:'Hoy', tabWeek:'Esta semana', tabPay:'Próximo pago', hi:'¡Hola, {n}!', loading:'Cargando tus viajes…', trip:'viaje', trips:'viajes', miles:'millas',
@@ -253,7 +254,7 @@
           install:'⬇ Instalar app', todayTag:'HOY', noKey:'Abre tu enlace personal una vez para activar la app. Pídeselo a Alec.',
           offline:'No se pudieron cargar los viajes. Revisa tu conexión y toca ↻.',
           pickedBtn:'Ya lo recogí', droppedBtn:'Ya lo dejé', confPU:'¿Confirmas que recogiste a {n}?', confDO:'¿Confirmas que dejaste a {n}?', yes:'Sí', cancel:'Cancelar', okBtn:'OK', puFirst:'Primero toca "Ya lo recogí" y después "Ya lo dejé".',
-          undo:'Deshacer', completed:'Completado', confUndo:'¿Deshacer "{s}" para {n}? Vuelve a marcarlo cuando de verdad pase.',
+          undo:'Deshacer', completed:'Completado', wait:'Tiempo de espera', waitN:'Tiempo de espera · {n} h', confUndo:'¿Deshacer "{s}" para {n}? Vuelve a marcarlo cuando de verdad pase.',
           sendFail:'No se pudo enviar. Revisa tu conexión e inténtalo de nuevo.', waitSig:'Esperando señal — se enviará solo', qbar:'⏳ {n} marcación(es) guardada(s) en este teléfono. Se enviarán solas cuando haya señal.', saveFail:'No se pudo guardar esa marcación. Inténtalo de nuevo.',
           days:['Domingo','Lunes','Martes','Miércoles','Jueves','Viernes','Sábado'] }
   };
@@ -425,7 +426,7 @@
     var nk = legKeys(t).length;
     var legs = nk > 2 ? nk + ' ' + L().segs : t.ida && t.regreso ? L().both : t.ida ? L().goOnly : L().retOnly;
     var id = cid(t), shut = COLLAPSED.indexOf(id) >= 0;
-    var h = '<div class="card' + (shut ? ' shut' : '') + '" data-cid="' + esc(id) + '"><div class="chead" role="button"><div class="time">' + esc(t.time) + '</div><div class="whobox"><div class="who">' + esc(nice(t.name)) + '</div><div class="sub">' + legs + ' · ' + mi(t.miles) + '</div></div>' + doneTag(t) + '<span class="chev">▾</span></div><div class="cbody">';
+    var h = '<div class="card' + (shut ? ' shut' : '') + '" data-cid="' + esc(id) + '"><div class="chead" role="button"><div class="time">' + esc(t.time) + '</div><div class="whobox"><div class="who">' + esc(nice(t.name)) + '</div><div class="sub">' + legs + ' · ' + mi(t.miles) + '</div>' + waitTag(t) + '</div>' + doneTag(t) + '<span class="chev">▾</span></div><div class="cbody">';
     var b = '';
     if (t.phone) b += '<a class="btn call" href="' + tel(t.phone) + '">' + L().call + '</a>';
     (t.family || []).forEach(function (f) { b += '<a class="btn" href="' + tel(f.phone) + '">📞 ' + esc(f.label) + '</a>'; });
@@ -472,6 +473,13 @@
     LEGS.forEach(function (k) { if (t[k]) { n++; if (!d[k + '_dropoff']) n = -99; } });
     return n > 0;
   }
+  // Trips Alec notes as "WAIT TIME …" in the sheet get a badge on the card, visible without opening it.
+  function waitTag(t) {
+    var n = String(t.notes || '').toUpperCase();
+    if (!/WAIT\s*TIME/.test(n)) return '';
+    var m = n.match(/(\d+(?:\.\d+)?)\s*(?:HOURS?|HRS?)/);
+    return '<div><span class="wait">⏱ ' + (m ? L().waitN.replace('{n}', m[1]) : L().wait) + '</span></div>';
+  }
   function doneTag(t) { return isDone(t) ? '<span class="cdone">✓ ' + L().completed + '</span>' : ''; }
   function legRow(t, k) {
     var l = t[k]; if (!l) return '';
@@ -482,7 +490,7 @@
   }
   function tripRow(t) {
     var id = 'all|' + t.key + '|' + t.date, shut = COLLAPSED.indexOf(id) >= 0;
-    var h = '<div class="card' + (shut ? ' shut' : '') + '" data-cid="' + esc(id) + '"><div class="chead" role="button"><div class="time">' + esc(t.time) + '</div><div class="whobox"><div class="who">' + esc(nice(t.name)) + '</div><div class="sub">' + esc(t.src) + ' · ' + mi(t.miles) + '</div></div>' + doneTag(t) + '<span class="chev">▾</span></div><div class="cbody">';
+    var h = '<div class="card' + (shut ? ' shut' : '') + '" data-cid="' + esc(id) + '"><div class="chead" role="button"><div class="time">' + esc(t.time) + '</div><div class="whobox"><div class="who">' + esc(nice(t.name)) + '</div><div class="sub">' + esc(t.src) + ' · ' + mi(t.miles) + '</div>' + waitTag(t) + '</div>' + doneTag(t) + '<span class="chev">▾</span></div><div class="cbody">';
     if (t.notes) h += '<div class="note" style="margin:0 14px 10px">⚠️ ' + esc(t.notes) + '</div>';
     return h + legKeys(t).map(function (k) { return legRow(t, k); }).join('') + '</div></div>';
   }
