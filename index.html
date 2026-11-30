@@ -177,6 +177,9 @@
   .note { margin:0 14px 14px; background:var(--warnbg); color:var(--warn); border-radius:12px; padding:10px 12px; font-weight:700; font-size:14px; }
   .empty { background:var(--card); border-radius:18px; padding:26px 16px; text-align:center; color:var(--muted); box-shadow:0 2px 12px rgba(79,107,44,.06); }
   .empty .big { font-size:34px; }
+  /* Every block on a screen (and every card inside an opened day) keeps a gap below it, so two cards can never touch or overlap. */
+  #main > div, #main > details, details.day .inner > div, details.day .inner > details { margin-bottom:14px; }
+  #main > :last-child { margin-bottom:0; }
   details.day { background:var(--card); border-radius:16px; box-shadow:0 2px 10px rgba(79,107,44,.07); margin-bottom:10px; overflow:hidden; }
   details.day > summary { list-style:none; display:flex; justify-content:space-between; align-items:center; padding:14px 16px; font-weight:800; cursor:pointer; }
   details.day > summary::-webkit-details-marker { display:none; }
@@ -495,12 +498,21 @@
     return h + legKeys(t).map(function (k) { return legRow(t, k); }).join('') + '</div></div>';
   }
   function renderTrips() {
-    var a = DATA.all, t = a.today, done = t.filter(isDone).length;
+    var a = DATA.all, t = a.today;
+    // Sundays rarely have trips: on a Sunday with none, skip it and open straight to Monday.
+    var p = String(DATA.today.date).split('-'), sunday = new Date(Number(p[0]), Number(p[1]) - 1, Number(p[2])).getDay() === 0;
+    var skipSun = sunday && !t.length;
+    if (skipSun) t = a.tomorrow;
+    var done = t.filter(isDone).length;
     var miles = t.reduce(function (s, x) { return s + x.miles; }, 0);
     var h = '<div class="kpis"><div class="kpi"><b>' + t.length + '</b><span>Trips</span></div><div class="kpi"><b>' + done + '/' + t.length + '</b><span>Trips completed</span></div><div class="kpi"><b>' + (Math.round(miles * 10) / 10) + '</b><span>Miles</span></div></div>';
+    if (skipSun) {
+      h += '<h2>Tomorrow · ' + esc(niceDay(a.tomorrowDate)) + '</h2>';
+      return h + (t.length ? t.map(tripRow).join('') : '<div class="empty">No trips yet.</div>');
+    }
     h += '<h2>Today · ' + esc(niceDay(DATA.today.date)) + '</h2>';
     h += t.length ? t.map(tripRow).join('') : '<div class="empty">No trips today.</div>';
-    h += '<details class="day"><summary><span>Tomorrow · ' + esc(niceDay(a.tomorrowDate)) + '</span><span class="count">' + a.tomorrow.length + ' trips</span></summary><div class="inner">' +
+    h += '<details class="day"><summary><span>Tomorrow · ' + esc(niceDay(a.tomorrowDate)) + '</span><span class="count">' + a.tomorrow.length + (a.tomorrow.length === 1 ? ' trip' : ' trips') + '</span></summary><div class="inner">' +
       (a.tomorrow.length ? a.tomorrow.map(tripRow).join('') : '<div class="empty">No trips yet.</div>') + '</div></details>';
     return h;
   }
@@ -548,7 +560,7 @@
       h += '<div class="list" style="margin-top:10px">';
       p.drivers.forEach(function (d) {
         var src = Object.keys(d.bySrc).length > 1 ? Object.keys(d.bySrc).map(function (s) { return esc(s) + ' ' + $0(d.bySrc[s]); }).join(' · ') : '';
-        h += '<details class="dv"><summary><span>' + esc(d.name) + ' <span style="color:var(--muted);font-size:12px;font-weight:700">· ' + d.trips.length + ' trips</span></span><span>' + (d.amount ? $0(d.amount) : '<span class="st pend">Pay not entered</span>') + '</span></summary>' +
+        h += '<details class="dv"><summary><span>' + esc(d.name) + ' <span style="color:var(--muted);font-size:12px;font-weight:700">· ' + d.trips.length + (d.trips.length === 1 ? ' trip' : ' trips') + '</span></span><span>' + (d.amount ? $0(d.amount) : '<span class="st pend">Pay not entered</span>') + '</span></summary>' +
           (src ? '<div class="tr"><span>' + src + '</span></div>' : '') +
           d.trips.map(function (t) {
             var legs = t.legs.length > 2 ? t.legs.length + ' segments' : t.legs.length === 2 ? 'Round trip' : /^ida/.test(t.legs[0]) ? 'Going' : 'Return';
