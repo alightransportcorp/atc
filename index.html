@@ -174,6 +174,10 @@
   .chk .stp > button.mk { width:100%; }
   .chk button.undo { background:none; color:var(--muted); font-size:13px; font-weight:700; padding:6px 4px; text-decoration:underline; text-underline-offset:3px; }
   .wait { display:inline-block; margin-top:5px; padding:3px 10px; border-radius:999px; background:var(--warnbg); color:var(--warn); font-size:12.5px; font-weight:800; white-space:nowrap; }
+  .callfirst { display:flex; gap:12px; align-items:center; margin:0 0 16px; padding:14px 16px; border-radius:16px; background:#d62828; color:#fff; border:3px solid #8f1414; box-shadow:0 4px 14px rgba(214,40,40,.35); }
+  .callfirst .ic { font-size:30px; line-height:1; }
+  .callfirst b { display:block; font-size:17px; font-weight:900; letter-spacing:.3px; text-transform:uppercase; }
+  .callfirst span { display:block; font-size:15px; font-weight:700; margin-top:3px; line-height:1.3; }
   .note { margin:0 14px 14px; background:var(--warnbg); color:var(--warn); border-radius:12px; padding:10px 12px; font-weight:700; font-size:14px; }
   .empty { background:var(--card); border-radius:18px; padding:26px 16px; text-align:center; color:var(--muted); box-shadow:0 2px 12px rgba(79,107,44,.06); }
   .empty .big { font-size:34px; }
@@ -241,7 +245,7 @@
   var API = 'https://script.google.com/macros/s/AKfycbxVOk4MGy0CtxX-xWMMhZVI-wOeDVBbD9S8lC-BGsu6oP-BUHPyeQe4vVB2-yrOyYpoHw/exec';
   var T = {
     en: { tabToday:'Today', tabWeek:'This week', tabPay:'Next payment', hi:'Hi, {n}!', loading:'Loading your trips…', trip:'trip', trips:'trips', miles:'miles',
-          today:'Today', tomorrow:'Tomorrow', noToday:'No trips today.', noTomorrow:'No trips for tomorrow yet.', weekOf:'Week of ', noWeek:'No trips this week yet.',
+          callT:'Call before pickup', callB:'Please call each patient before you pick them up to confirm they are still going to their appointment.', today:'Today', tomorrow:'Tomorrow', noToday:'No trips today.', noTomorrow:'No trips for tomorrow yet.', weekOf:'Week of ', noWeek:'No trips this week yet.',
           call:'📞 Call', pickup:'Pick up', dropoff:'Drop off', go:'Go ➜', going:'GOING', ret:'RETURN', seg:'SEGMENT', segs:'segments', both:'Round trip', goOnly:'One way', retOnly:'Return only',
           nextPay:'Next payment', paysOn:'🗓 Pays on ', paidOn:'✓ Paid on ', included:'Trips included', noPayWeek:'No trips that week.', updated:'Updated ',
           install:'⬇ Install app', todayTag:'TODAY', noKey:'Open your personal link once to activate the app. Ask Alec for it.',
@@ -251,7 +255,7 @@
           sendFail:'Couldn\'t send. Check your connection and try again.', waitSig:'Waiting for signal — it will send on its own', qbar:'⏳ {n} check-in(s) saved on this phone. They will send on their own when there is signal.', saveFail:'That check-in couldn\'t be saved. Please try it again.',
           days:['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'] },
     es: { tabToday:'Hoy', tabWeek:'Esta semana', tabPay:'Próximo pago', hi:'¡Hola, {n}!', loading:'Cargando tus viajes…', trip:'viaje', trips:'viajes', miles:'millas',
-          today:'Hoy', tomorrow:'Mañana', noToday:'No tienes viajes hoy.', noTomorrow:'Todavía no hay viajes para mañana.', weekOf:'Semana del ', noWeek:'Todavía no tienes viajes esta semana.',
+          callT:'Llama antes de recoger', callB:'Por favor llama a cada paciente antes de recogerlo para confirmar que todavía va a su cita.', today:'Hoy', tomorrow:'Mañana', noToday:'No tienes viajes hoy.', noTomorrow:'Todavía no hay viajes para mañana.', weekOf:'Semana del ', noWeek:'Todavía no tienes viajes esta semana.',
           call:'📞 Llamar', pickup:'Recoger', dropoff:'Dejar', go:'Ir ➜', going:'IDA', ret:'REGRESO', seg:'TRAMO', segs:'tramos', both:'Ida y regreso', goOnly:'Ida solamente', retOnly:'Solo regreso',
           nextPay:'Próximo pago', paysOn:'🗓 Se paga el ', paidOn:'✓ Pagado el ', included:'Viajes incluidos', noPayWeek:'No tuviste viajes esa semana.', updated:'Actualizado ',
           install:'⬇ Instalar app', todayTag:'HOY', noKey:'Abre tu enlace personal una vez para activar la app. Pídeselo a Alec.',
@@ -445,7 +449,8 @@
   }
   function renderHoy() {
     var t = DATA.today.trips, m = DATA.tomorrow.trips;
-    var h = stats(t) + '<h2>' + L().today + ' · ' + esc(niceDay(DATA.today.date)) + '</h2>';
+    var h = stats(t) + '<div class="callfirst" role="alert"><div class="ic">📞</div><div><b>' + L().callT + '</b><span>' + L().callB + '</span></div></div>';
+    h += '<h2>' + L().today + ' · ' + esc(niceDay(DATA.today.date)) + '</h2>';
     h += t.length ? t.map(card).join('') : '<div class="empty"><div class="big">😎</div>' + L().noToday + '</div>';
     h += '<h2>' + L().tomorrow + ' · ' + esc(niceDay(DATA.tomorrow.date)) + '</h2>';
     h += m.length ? m.map(card).join('') : '<div class="empty">' + L().noTomorrow + '</div>';
