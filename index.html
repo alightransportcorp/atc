@@ -485,7 +485,7 @@
   // Trips Alec notes as "WAIT TIME …" in the sheet get a badge on the card, visible without opening it.
   function apptTag(t) {
     var es = (LANG || DATA.lang) === 'es', a = es ? (t.apptEs || t.appt) : t.appt;
-    return a ? '<div><span class="appt">🩺 ' + esc(a) + '</span></div>' : '';
+    return a ? '<div><span class="appt">' + esc(a) + '</span></div>' : '';
   }
   function waitTag(t) {
     var n = String(t.notes || '').toUpperCase();
